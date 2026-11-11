@@ -1,0 +1,36 @@
+{
+  "name": "rn-upgrade-check",
+  "version": "0.1.0",
+  "description": "Zero-dependency CLI that checks React Native and Expo dependencies for upgrade blockers using the React Native Directory API.",
+  "type": "module",
+  "main": "./src/check.js",
+  "bin": {
+    "rn-upgrade-check": "./bin/rn-upgrade-check.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "react-native",
+    "expo",
+    "upgrade",
+    "new-architecture",
+    "react-native-directory",
+    "cli"
+  ],
+  "author": "Trung Thanh Tran",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tthanh2k6/rn-upgrade-check.git"
+  }
+}
