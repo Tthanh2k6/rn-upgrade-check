@@ -2,3 +2,6 @@ node_modules/
 coverage/
 .DS_Store
 *.log
+
+# Internal notes, kept local
+SPEC.md

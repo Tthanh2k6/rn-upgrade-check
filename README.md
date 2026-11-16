@@ -1,102 +1,84 @@
 # rn-upgrade-check
 
-A zero-dependency Node.js CLI (`Node >= 20`) that inspects a React Native or Expo project's `package.json` and reports which dependencies may block or complicate an upgrade—using the public [React Native Directory](https://reactnative.directory) API.
+A Node.js CLI (Node 20 or newer, no dependencies) for React Native and Expo developers who are about to upgrade. It reads your `package.json`, looks each dependency up in the [React Native Directory](https://reactnative.directory) API, and lists the ones that are archived, unmaintained, or without New Architecture support. Output is a table or JSON, and `--fail-on` makes it usable as a CI check.
 
-## What It Does
-
-Upgrading React Native or Expo SDK versions (especially when adopting the New Architecture) often stalls on third-party packages that are archived, unmaintained, incompatible with the New Architecture, or haven't released in years.
-
-`rn-upgrade-check` reads your `dependencies` (and optionally `devDependencies`), queries React Native Directory for each package, picks the exact `npmPkg` match, and outputs either a severity-sorted terminal table or machine-readable JSON for CI pipelines.
-
-## Installation & Quick Start
-
-Run directly with `npx` (no installation required):
+## Run it
 
 ```bash
-npx rn-upgrade-check
+git clone https://github.com/Tthanh2k6/rn-upgrade-check.git
+node rn-upgrade-check/bin/rn-upgrade-check.js path/to/your/project
 ```
 
-Or pass a specific `package.json` path and flags:
+The argument is a `package.json` or a project directory. With no argument it reads `./package.json`.
 
-```bash
-npx rn-upgrade-check ./path/to/package.json --fail-on archived,unmaintained,no-new-arch
-```
+## Example
 
-## Example Output
-
-Real run on 11 November 2026 against the `package.json` of [UltimateApp](https://github.com/disc-in/UltimateApp) at Expo SDK 49 (the starting point of [expo-upgrade-casebook](https://github.com/Tthanh2k6/expo-upgrade-casebook)). First rows of the table, sorted by severity, then the summary line:
+Run on 16 November 2026 against the `package.json` of a sibling project, [expo-upgrade-casebook](https://github.com/Tthanh2k6/expo-upgrade-casebook) (40 dependencies, about 2 seconds). Rows sorted by severity, shortened here:
 
 ```text
+$ node ~/code/rn-upgrade-check/bin/rn-upgrade-check.js ~/code/expo-upgrade-casebook
 Package                                   | Installed Range          | Verdict          | Last Release | Alternatives
 ------------------------------------------+--------------------------+------------------+--------------+---------------------------------
 react-native-flash-message                | ^0.4.0                   | ARCHIVED         | 2023-08-09   | -
-@react-native-masked-view/masked-view     | 0.2.9                    | UNMAINTAINED     | 2024-11-04   | -
-expo-av                                   | ~13.4.1                  | UNMAINTAINED     | 2025-12-05   | expo-audio, expo-video
-react-native-collapsible                  | ^1.6.0                   | UNMAINTAINED     | 2024-08-27   | -
+@rneui/base                               | 4.0.0-rc.7               | UNMAINTAINED     | 2026-01-19   | @rn-vui/base
 react-native-snap-carousel                | yadigarbz/react-nativ... | UNMAINTAINED     | 2020-05-27   | react-native-reanimated-carousel
-expo-splash-screen                        | ~0.20.5                  | NEW_ARCH_UNKNOWN | 2026-11-03   | -
-redux                                     | ^4.2.0                   | STALE            | 2023-12-23   | -
+expo-splash-screen                        | ~58.0.14                 | NEW_ARCH_UNKNOWN | 2026-11-11   | -
 redux-persist                             | ^6.0.0                   | STALE            | 2019-09-02   | -
 ...
-Summary: 37 packages (1 ARCHIVED, 4 UNMAINTAINED, 0 NO_NEW_ARCH, 1 NEW_ARCH_UNKNOWN, 2 STALE, 22 OK, 7 NOT_FOUND)
+react-native                              | 0.88.1                   | NOT_FOUND        | -            | -
+
+Summary: 40 packages (1 ARCHIVED, 5 UNMAINTAINED, 0 NO_NEW_ARCH, 1 NEW_ARCH_UNKNOWN, 2 STALE, 26 OK, 5 NOT_FOUND)
 ```
 
-It took about 2 seconds for 37 packages. `NOT_FOUND` here covers packages the directory doesn't list (`react`, `react-native`, `firebase`, `dotenv`, the removed `@react-navigation/material-bottom-tabs` and the renamed `react-native-elements`), so read those by hand.
+`NOT_FOUND` means the directory has no exact entry for that name. In this run that was `react`, `react-native`, `firebase`, `dotenv` and `watchman`. Check those by hand.
 
-### Where the New Architecture flag comes from
-
-React Native Directory has a manual `newArchitecture` field on some entries and an automatically detected `github.newArchitecture` on most. The manual field wins when present; otherwise the detected one is used.
-
-## CLI Flags
+## Options
 
 ```text
 rn-upgrade-check [path-to-package.json] [--json] [--fail-on <list>] [--include-dev] [--concurrency N]
 ```
 
-| Argument / Flag | Default | Description |
+| Option | Default | Effect |
 | :--- | :--- | :--- |
-| `[path-to-package.json]` | `./package.json` | Path to a `package.json` file (or project directory). |
-| `--json` | `false` | Print a JSON array of package check objects instead of a text table. |
-| `--fail-on <list>` | *(none)* | Comma-separated list of verdicts (`archived,unmaintained,no-new-arch,new-arch-unknown,stale,not-found,ok`) that cause the CLI to exit with code `1`. |
-| `--include-dev` | `false` | Check `devDependencies` in addition to `dependencies`. |
-| `--concurrency <N>` | `5` | Maximum number of concurrent requests to the React Native Directory API. |
-| `-h, --help` | - | Display usage information. |
-| `-v, --version` | - | Print CLI version. |
+| `--json` | off | Print a JSON array (`name`, `range`, `verdict`, `newArchitecture`, `unmaintained`, `archived`, `hasNativeCode`, `latestRelease`, `latestReleaseDate`, `alternatives`, `note`). |
+| `--fail-on <list>` | none | Exit with code 1 if any package has one of these verdicts: `archived`, `unmaintained`, `no-new-arch`, `new-arch-unknown`, `stale`, `ok`, `not-found`. |
+| `--include-dev` | off | Also check `devDependencies`. |
+| `--concurrency <N>` | 5 | Parallel requests to the directory API. |
+| `-h`, `-v` | | Help, version. |
 
-### Exit Codes
+Exit codes: `0` no match, `1` a `--fail-on` verdict matched (or the API failed), `2` bad arguments or unreadable `package.json`. The table has no colors when output is not a terminal or `NO_COLOR` is set.
 
-- `0`: Completed with no matching `--fail-on` verdicts.
-- `1`: One or more dependencies matched a verdict listed in `--fail-on` (or an unrecoverable API failure occurred).
-- `2`: Usage error (invalid flags/arguments) or unreadable/invalid `package.json`.
+CI example:
 
-## How Verdicts Are Decided
-
-For each package found in the directory, the first matching condition wins:
-
-1. **`ARCHIVED`**: `github.isArchived === true` — the GitHub repository is archived.
-2. **`UNMAINTAINED`**: `unmaintained === true` — marked as unmaintained in React Native Directory.
-3. **`NO_NEW_ARCH`**: `github.hasNativeCode === true` and the New Architecture flag is `false` — contains native code and does not support the New Architecture.
-4. **`NEW_ARCH_UNKNOWN`**: `github.hasNativeCode === true` and no New Architecture flag at all — contains native code, but New Architecture compatibility is untested/unknown in the directory.
-5. **`STALE`**: `npm.latestReleaseDate` is older than 18 months.
-6. **`OK`**: None of the above issues apply.
-7. **`NOT_FOUND`**: No exact `npmPkg` match exists in React Native Directory (common for general JavaScript utilities or core packages like `react-native`). Reported quietly at the bottom of the table.
-
-## Data Source & Credit
-
-All library metadata comes from the public [React Native Directory API](https://reactnative.directory):
-
-```text
-GET https://reactnative.directory/api/libraries?search=<pkg>&limit=10
+```bash
+node rn-upgrade-check/bin/rn-upgrade-check.js . --fail-on archived,unmaintained,no-new-arch
 ```
 
-Credit and thanks go to the [React Native Directory](https://github.com/react-native-community/directory) maintainers and contributors for curating metadata across the React Native ecosystem.
+## How verdicts are decided
 
-## Limitations
+For each package the first matching rule wins:
 
-- **Directory coverage and freshness:** React Native Directory is community-maintained; entries can be incomplete, missing, or temporarily outdated compared to the latest npm releases.
-- **JS-only packages:** Pure JavaScript packages without native code (`github.hasNativeCode !== true`) do not require a New Architecture flag and are not penalized when `newArchitecture` is omitted.
-- **No lockfile or native code inspection:** This tool only reads `package.json` dependency ranges and queries the directory API; it does not parse `node_modules`, lockfiles (`yarn.lock`, `package-lock.json`, `pnpm-lock.yaml`), or local native source files (`ios/`, `android/`).
+1. `ARCHIVED`: the GitHub repository is archived.
+2. `UNMAINTAINED`: the directory marks it unmaintained.
+3. `NO_NEW_ARCH`: it has native code and the New Architecture flag is `false`.
+4. `NEW_ARCH_UNKNOWN`: it has native code and the directory has no New Architecture flag.
+5. `STALE`: the latest npm release is more than 18 months old.
+6. `OK`: none of the above.
+
+`NOT_FOUND` is used when the directory has no entry whose `npmPkg` equals the package name. The search is fuzzy, so the tool ignores every result that is not an exact match. The New Architecture flag comes from the manual `newArchitecture` field when present, otherwise from the detected `github.newArchitecture`.
+
+Each package is one request to `https://reactnative.directory/api/libraries?search=<pkg>&limit=10`, with a 15 second timeout and one retry on a network error or HTTP 429.
+
+## Limits
+
+- The directory is community-maintained. Entries can be missing or behind npm.
+- Packages without native code get no `NO_NEW_ARCH` or `NEW_ARCH_UNKNOWN` verdict.
+- It reads only `package.json`. It does not look at lockfiles, `node_modules`, `ios/` or `android/`, and it does not check whether the installed version works with your React Native version.
+
+## Tests
+
+`npm test` runs 22 tests offline.
 
 ## License
 
-[MIT](./LICENSE) © 2026 Trung Thanh Tran
+[MIT](./LICENSE). Data comes from the [React Native Directory](https://github.com/react-native-community/directory) maintainers' work.
