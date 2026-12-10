@@ -1,8 +1,10 @@
 # rn-upgrade-check
 
-A Node.js CLI (Node 20 or newer, no dependencies) for React Native and Expo developers who are about to upgrade. It reads your `package.json`, looks each dependency up in the [React Native Directory](https://reactnative.directory) API, and lists the ones that are archived, unmaintained, or without New Architecture support. Output is a table or JSON, and `--fail-on` makes it usable as a CI check.
+Lists the dependencies in your React Native or Expo `package.json` that are archived, unmaintained or lack New Architecture support, before you upgrade.
 
-## Run it
+It looks each package up in the [React Native Directory](https://reactnative.directory) API. Output is a table or JSON, and `--fail-on` makes it usable as a CI check.
+
+Requires Node 20 or newer and network access to the directory API. No dependencies.
 
 ```bash
 git clone https://github.com/Tthanh2k6/rn-upgrade-check.git
